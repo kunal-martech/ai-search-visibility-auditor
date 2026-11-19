@@ -1,0 +1,2 @@
+# One website per line. Lines starting with # are ignored.
+example.com

@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Search Visibility Auditor</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#667085;--line:#e3e6eb;--brand:#3b5bdb;
+--pass:#1a7f4b;--warn:#b26a00;--fail:#c92a2a;--passbg:#e6f4ec;--warnbg:#fdf1dc;--failbg:#fde8e8;--infobg:#e9edf5}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--card:#191c22;--ink:#e8eaee;--mute:#98a2b3;
+--line:#2a2f38;--brand:#7c95f5;--pass:#5fd397;--warn:#f0b454;--fail:#ff8080;--passbg:#143424;
+--warnbg:#3a2c10;--failbg:#3d1a1a;--infobg:#232a38}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mute);margin:2px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+textarea,input[type=text]{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+label.inline{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row>div{flex:1;min-width:180px}
+button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+a{color:var(--brand);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile b{display:block;font-size:26px;line-height:1.2}.tile span{color:var(--mute);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr.site{cursor:pointer}tbody tr.site:hover{background:var(--bg)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.pass{color:var(--pass);background:var(--passbg)}.warn{color:var(--warn);background:var(--warnbg)}
+.fail{color:var(--fail);background:var(--failbg)}.info{color:var(--mute);background:var(--infobg)}
+.num{font-weight:700;font-variant-numeric:tabular-nums}
+.detail{background:var(--bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chk{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.chk>div{min-width:0}
+.chk .pill{flex:none;width:46px;text-align:center;height:22px}
+.chk small{color:var(--mute);display:block;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;font:13px/1.5 inherit;margin:0 0 8px}
+.muted{color:var(--mute)}.err{color:var(--fail)}.small{font-size:12px}
+#status{color:var(--mute);font-size:13px}
+@media (max-width:760px){
+  .grid{grid-template-columns:1fr}
+  thead{display:none}
+  tbody tr.site,tbody tr.failrow{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  tbody tr.site td,tbody tr.failrow td{border:0;padding:0}
+  tbody tr.site td:first-child,tbody tr.site td:last-child,tbody tr.failrow td{grid-column:1/-1}
+  tbody tr.site td[data-l]::before{content:attr(data-l) " ";color:var(--mute);font-size:11px}
+  tr.detail td{padding:10px 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>AI Search Visibility Auditor</h1>
+<p class="sub">Check websites for search and AI-search readiness, rank them as leads, and get a ready pitch for each.</p>
+
+<div class="card">
+  <label for="urls">Websites to audit (one per line)</label>
+  <textarea id="urls" placeholder="example.com&#10;another-site.in"></textarea>
+  <div class="row" style="margin-top:12px">
+    <div><label for="agency">Your agency name</label><input type="text" id="agency" placeholder="Agency name"></div>
+    <div><label for="sender">Your name</label><input type="text" id="sender" placeholder="Your name"></div>
+    <div style="flex:none"><button id="run">Run audit</button> <button class="ghost" id="cancel" hidden>Stop</button></div>
+  </div>
+  <p style="margin:10px 0 0"><label class="inline"><input type="checkbox" id="psi" checked> Include Google real-user speed data (slower)</label></p>
+  <p id="status" style="margin:8px 0 0" role="status"></p>
+</div>
+
+<div class="tiles">
+  <div class="tile"><b id="t-count">0</b><span>Sites saved</span></div>
+  <div class="tile"><b id="t-seo">–</b><span>Average SEO score</span></div>
+  <div class="tile"><b id="t-geo">–</b><span>Average AI-search score</span></div>
+  <div class="tile"><b id="t-high">0</b><span>High-opportunity leads</span></div>
+</div>
+
+<div class="card">
+  <div class="row" style="margin-bottom:10px;align-items:center">
+    <div><h2 style="margin:0">Results</h2></div>
+    <div style="flex:none"><button class="ghost" id="csv">Export CSV</button>
+    <button class="ghost" id="clear">Clear all</button></div>
+  </div>
+  <table>
+    <thead><tr><th>Website</th><th>SEO</th><th>AI search</th><th>Overall</th><th>Opportunity</th><th>Top issues</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty" class="muted">No audits yet. Paste websites above and run an audit.</p>
+</div>
+<p class="muted small">Scores are automated estimates from one page per site plus its robots.txt and sitemap. Sites that could not be read are never scored. Click a row for the full checklist and pitch.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = {headers: {'X-Auditor': '1'}};
+let results = [], failed = [], openKey = null, stopFlag = false, controllers = new Set(), confirmClear = false;
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v; else if (k === 'data') n.dataset.l = v; else n[k] = v;
+  }
+  for (const k of kids) n.append(k);
+  return n;
+}
+const tone = s => s >= 75 ? 'pass' : s >= 55 ? 'warn' : 'fail';
+const oppTone = o => ({High: 'fail', Medium: 'warn', Low: 'pass'})[o] || 'info';
+const num = v => typeof v === 'number' && isFinite(v);
+
+// Rows saved by older versions may lack fields; make every row safe to draw.
+function clean(r) {
+  if (!r || typeof r !== 'object' || !num(r.seo) || !num(r.geo) || !num(r.overall)) return null;
+  r.domain = String(r.domain || r.key || '');
+  r.key = String(r.key || r.domain.toLowerCase());
+  r.stale = !r.version;      // saved by the first version, whose checks are now out of date
+  r.checks = Array.isArray(r.checks) ? r.checks.filter(c => c && c.id) : [];
+  r.top_issues = Array.isArray(r.top_issues) ? r.top_issues.filter(i => i && i.label && i.fix) : [];
+  r.history = Array.isArray(r.history) ? r.history : [];
+  r.notes = Array.isArray(r.notes) ? r.notes : [];
+  r.regressions = Array.isArray(r.regressions) ? r.regressions : [];
+  r.final_url = /^https?:\/\//i.test(r.final_url || '') ? r.final_url : '';
+  return r;
+}
+
+// Same site typed different ways (case, www, scheme, trailing slash) counts once.
+function siteKey(s) {
+  s = s.trim().replace(/^mailto:/i, '').replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/[?#].*$/, '');
+  let host = s.split('/')[0], path = s.slice(host.length).replace(/\/+$/, '');
+  host = host.toLowerCase().replace(/^.*@/, '').replace(/:(80|443)$/, '').replace(/\.$/, '').replace(/^www\./, '');
+  return host + path;
+}
+
+for (const id of ['agency', 'sender']) {
+  try { $(id).value = localStorage.getItem(id) || ''; } catch (e) {}
+  $(id).addEventListener('input', () => {
+    try { localStorage.setItem(id, $(id).value); } catch (e) {}
+    render();
+  });
+}
+
+function pitch(r) {
+  const issues = r.top_issues.slice(0, 3);
+  if (!issues.length || r.stale) return null;
+  const agency = $('agency').value.trim() || '[Your agency]';
+  const sender = $('sender').value.trim() || '[Your name]';
+  const n = issues.length;
+  const count = ['', 'one fix', 'two fixes', 'three fixes'][n];
+  const end = t => /[.!?…]$/.test(t) ? t : t + '.';
+  const list = issues.map((i, k) => `${k + 1}. ${i.label}: ${end(String(i.detail || ''))}\n   What to do: ${i.fix}`).join('\n');
+  const points = r.checks.filter(c => c.cat !== 'info').length;
+  return `Subject: ${r.domain}: ${count} to improve your visibility on Google and AI search
+
+Hi [Name],
+
+I ran a visibility check on ${r.domain}. It scored ${r.seo}/100 for search basics and ${r.geo}/100 for AI-search readiness (how easily ChatGPT, Perplexity and Google's AI answers can read and quote your site).
+
+${n === 1 ? 'The fix that would help most' : `The ${count} that would help most`}:
+${list}
+
+I can walk you through the full ${points}-point report and a prioritised plan on a 15-minute call. Would this week work?
+
+Regards,
+${sender}
+${agency}`;
+}
+
+function delta(r) {
+  if (!r.prev || !num(r.prev.overall)) return '';
+  const d = r.overall - r.prev.overall;
+  if (!d) return el('span', {class: 'muted small', style: 'font-weight:400', textContent: ' ='});
+  return el('span', {class: 'small', style: `color:var(--${d > 0 ? 'pass' : 'fail'})`,
+    textContent: ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}`, title: 'Change since ' + (r.prev.at || 'last audit')});
+}
+
+function detailRow(r) {
+  const col = (cat, name, s) => {
+    const box = el('div', {}, el('h2', {textContent: s === null ? name : `${name}: ${s}/100`}));
+    for (const c of r.checks.filter(c => c.cat === cat)) {
+      const text = el('div', {}, el('b', {textContent: c.label}), el('small', {textContent: c.detail || ''}));
+      if ((c.status === 'fail' || c.status === 'warn') && c.fix) text.append(el('small', {textContent: 'What to do: ' + c.fix}));
+      const st = ['pass', 'warn', 'fail'].includes(c.status) ? c.status : 'info';
+      box.append(el('div', {class: 'chk'}, el('span', {class: 'pill ' + st, textContent: st}), text));
+    }
+    return box;
+  };
+  const td = el('td', {colSpan: 6});
+  for (const n of r.notes) td.append(el('p', {class: 'small', style: 'margin:0 0 6px', textContent: 'Note: ' + n}));
+  if (r.history.length > 1)
+    td.append(el('p', {class: 'muted small', style: 'margin:0 0 4px',
+      textContent: 'Overall score history: ' + r.history.slice(-8).map(x => `${x.overall} (${String(x.at || '').slice(0, 10)})`).join(' → ')}));
+  if (r.regressions.length)
+    td.append(el('p', {class: 'err small', style: 'margin:0 0 10px',
+      textContent: 'Got worse since the last audit: ' + r.regressions.map(x => x.label).join(', ')}));
+  td.append(el('div', {class: 'grid'}, col('seo', 'Search basics (SEO)', r.seo), col('geo', 'AI search readiness', r.geo)));
+  if (r.checks.some(c => c.cat === 'info')) td.append(el('div', {style: 'margin-top:16px'}, col('info', 'For information (not scored)', null)));
+  td.append(el('h2', {textContent: 'Pitch email', style: 'margin-top:16px'}));
+  const text = pitch(r);
+  if (!text) {
+    td.append(el('p', {class: 'muted', textContent: r.stale ? 'This result was saved by an older version of the tool. Audit the site again to get an up-to-date pitch.' : 'No significant issues were found on this site, so there is nothing to pitch.'}));
+  } else {
+    const copy = el('button', {class: 'ghost', textContent: 'Copy pitch'});
+    copy.onclick = async e => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
+      catch (err) { copy.textContent = 'Select the text above and copy it'; }
+    };
+    td.append(el('pre', {textContent: text}), copy);
+  }
+  return el('tr', {class: 'detail'}, td);
+}
+
+function render() {
+  const body = $('rows');
+  body.replaceChildren();
+  const sorted = [...results].sort((a, b) => a.overall - b.overall);
+  for (const r of sorted) {
+    const name = r.final_url
+      ? el('a', {href: r.final_url, target: '_blank', rel: 'noopener noreferrer', textContent: r.domain})
+      : el('b', {textContent: r.domain});
+    name.onclick = e => e.stopPropagation();
+    const tr = el('tr', {class: 'site'},
+      el('td', {}, name, el('div', {class: 'muted small', textContent: r.audited_at || ''})),
+      el('td', {data: 'SEO'}, el('span', {class: 'pill ' + tone(r.seo), textContent: r.seo})),
+      el('td', {data: 'AI'}, el('span', {class: 'pill ' + tone(r.geo), textContent: r.geo})),
+      el('td', {class: 'num', data: 'Overall'}, String(r.overall), delta(r)),
+      el('td', {}, el('span', {class: 'pill ' + oppTone(r.opportunity), textContent: (r.opportunity || '–') + ' opportunity'})),
+      el('td', {textContent: r.top_issues.map(i => i.label).join(' · ') || 'No significant issues'}));
+    tr.onclick = () => { openKey = openKey === r.key ? null : r.key; render(); };
+    body.append(tr);
+    if (openKey === r.key) body.append(detailRow(r));
+  }
+  for (const f of failed)
+    body.append(el('tr', {class: 'failrow'}, el('td', {}, el('b', {textContent: f.domain || f.input || ''})),
+      el('td', {colSpan: 5, class: 'err', textContent: 'Not audited: ' + (f.error || 'unknown problem')})));
+  $('empty').hidden = results.length + failed.length > 0;
+  const avg = k => results.length ? Math.round(results.reduce((s, r) => s + r[k], 0) / results.length) : '–';
+  $('t-count').textContent = results.length;
+  $('t-seo').textContent = avg('seo');
+  $('t-geo').textContent = avg('geo');
+  $('t-high').textContent = results.filter(r => r.opportunity === 'High').length;
+}
+
+async function run() {
+  const seen = new Set(), urls = [];
+  for (const s of $('urls').value.split(/[\s,]+/).map(s => s.trim()).filter(Boolean)) {
+    const k = siteKey(s);
+    if (!seen.has(k)) { seen.add(k); urls.push(s); }
+  }
+  if (!urls.length) { $('status').textContent = 'Enter at least one website.'; return; }
+  $('run').disabled = true; $('cancel').hidden = false;
+  failed = []; stopFlag = false;
+  let done = 0, okCount = 0;
+  const psi = $('psi').checked ? '1' : '0';
+  const queue = [...urls];
+  const worker = async () => {
+    while (queue.length && !stopFlag) {
+      const u = queue.shift();
+      const ctl = new AbortController();
+      controllers.add(ctl);
+      const timer = setTimeout(() => ctl.abort(), 120000);
+      let r;
+      try {
+        const resp = await fetch(`/api/audit?psi=${psi}&url=${encodeURIComponent(u)}`, {...API, signal: ctl.signal});
+        r = await resp.json();
+      } catch (e) {
+        if (stopFlag) { clearTimeout(timer); controllers.delete(ctl); break; }
+        r = {input: u, domain: u, ok: false,
+          error: e.name === 'AbortError' ? 'The check took too long and was stopped.' : 'The auditor is not running. Start it with: python3 app.py'};
+      }
+      clearTimeout(timer); controllers.delete(ctl);
+      const c = r && r.ok ? clean(r) : null;
+      if (c) { results = results.filter(x => x.key !== c.key); results.push(c); okCount++; }
+      else failed.push(r && typeof r === 'object' ? r : {input: u, error: 'Unreadable answer'});
+      $('status').textContent = `Checked ${++done} of ${urls.length}…`;
+      render();
+    }
+  };
+  $('status').textContent = `Checking ${urls.length} site${urls.length > 1 ? 's' : ''}…`;
+  await Promise.all(Array.from({length: Math.min(4, urls.length)}, worker));
+  const skipped = urls.length - done;
+  $('status').textContent = `${stopFlag ? 'Stopped' : 'Done'}: ${okCount} audited, ${failed.length} could not be audited` +
+    (skipped ? `, ${skipped} not finished (any already in progress are saved and appear after a reload).` : '.');
+  $('run').disabled = false; $('cancel').hidden = true;
+}
+
+function exportCsv() {
+  if (!results.length && !failed.length) { $('status').textContent = 'Nothing to export yet.'; return; }
+  const q = v => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;      // stop spreadsheets treating the cell as a formula
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const head = ['Site', 'Status', 'Address', 'SEO', 'AI search', 'Overall', 'Opportunity', 'Fails', 'Warnings',
+    'Issue 1', 'Issue 2', 'Issue 3', 'Checked at'];
+  const lines = [head.map(q).join(',')];
+  for (const r of [...results].sort((a, b) => a.overall - b.overall)) {
+    const i = n => r.top_issues[n] ? `${r.top_issues[n].label}: ${r.top_issues[n].detail}` : '';
+    lines.push([r.domain, 'Audited', r.final_url, r.seo, r.geo, r.overall, r.opportunity, r.fails, r.warns,
+      i(0), i(1), i(2), r.audited_at].map(q).join(','));
+  }
+  for (const f of failed)
+    lines.push([f.domain || f.input, 'Not audited: ' + (f.error || ''), '', '', '', '', '', '', '', '', '', '', f.audited_at || ''].map(q).join(','));
+  const a = el('a', {href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv'})),
+    download: 'visibility-audit.csv'});
+  document.body.append(a); a.click(); a.remove();
+}
+
+$('run').onclick = run;
+$('cancel').onclick = () => { stopFlag = true; for (const c of controllers) c.abort(); };
+$('csv').onclick = exportCsv;
+$('clear').onclick = async () => {
+  if (!confirmClear) {
+    confirmClear = true; $('clear').textContent = 'Click again to delete all';
+    setTimeout(() => { confirmClear = false; $('clear').textContent = 'Clear all'; }, 4000);
+    return;
+  }
+  confirmClear = false; $('clear').textContent = 'Clear all';
+  try {
+    const resp = await fetch('/api/clear', {...API, method: 'POST'});
+    if (!resp.ok) throw new Error();
+    results = []; failed = []; openKey = null; render();
+    $('status').textContent = 'All saved audits deleted.';
+  } catch (e) { $('status').textContent = 'Could not delete: the auditor is not running.'; }
+};
+fetch('/api/history', API).then(r => r.json())
+  .then(d => { results = (Array.isArray(d) ? d : []).map(clean).filter(Boolean);
+    try { openKey = decodeURIComponent(location.hash.slice(1)) || null; } catch (e) {}
+    if (openKey && !results.some(r => r.key === openKey)) openKey = (results.find(r => r.key.toLowerCase() === openKey.toLowerCase()) || {}).key || null;
+    render(); })
+  .catch(() => { $('status').textContent = 'The auditor is not running. Start it with: python3 app.py'; render(); });
+</script>
+</body>
+</html>
