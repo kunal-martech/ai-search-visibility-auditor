@@ -1,10 +1,38 @@
 # AI Search Visibility Auditor
 
-Checks any list of websites for two things: the search basics, and whether AI search engines (ChatGPT search, Claude, Perplexity, Google's AI answers) can actually reach and read the site. It scores each site, ranks them as sales leads, drafts a pitch email, and re-checks a watchlist every day to report what got worse.
+**Find out whether a website can be found on Google and in AI assistants like ChatGPT, Perplexity and Claude, and exactly what to fix if it can't.**
 
-Python 3 standard library only. Nothing to install. macOS and Linux.
+![Results for five example websites, each with a search score, an AI-search score and its top issues](docs/overview.png)
 
-## What makes it different
+## What it does, in plain words
+
+- **Paste in a list of websites.** Each one gets two scores out of 100: one for Google, one for AI search.
+- **Every problem comes with a "what to do"**, written so a marketer can pass it straight to a developer.
+- **It finds hidden blocks.** A website's security settings can quietly stop ChatGPT or Perplexity from reading it, even when everything else looks fine. This tool checks by knocking on the door as each AI crawler.
+- **It ranks websites by how much help they need** and drafts a ready-to-send pitch email for each one.
+- **It watches your client websites every morning** and alerts you only when something breaks or gets worse.
+
+### Who it's for
+
+Marketing agencies and freelancers who look after several websites and want to spot problems before clients do, or find new clients who need help.
+
+### Real result
+
+Running it every day on 16 client websites, it caught two sites whose firewall had started turning away Perplexity's crawler, a change nobody had noticed.
+
+![The full checklist for one website, with pass, warn and fail results and what to do](docs/checklist.png)
+
+## Quick start
+
+1. Install Python 3 (already on most Macs).
+2. Download this project and open a terminal in its folder.
+3. Run `python3 app.py`, then open http://127.0.0.1:8765 in your browser.
+
+Python 3 standard library only, so there is nothing else to install. Works on macOS and Linux.
+
+---
+
+## How it works
 
 Most audits read `robots.txt` and stop. This tool also sends a live request as each AI crawler, so it catches the case where `robots.txt` allows a crawler but the firewall turns it away. Cloudflare began blocking AI crawlers by default for new sites in July 2025, so a site owner can be blocked without knowing.
 
@@ -59,7 +87,7 @@ The tool can add Core Web Vitals measured from real Chrome users, through Google
 
 **Shown but not scored:** AI training crawler policy, llms.txt, FAQ markup, Core Web Vitals. Google states llms.txt is not used for Search, and it stopped showing FAQ rich results in 2026, so neither affects the score.
 
-A page that search engines cannot list (blocked or `noindex`) has its SEO score capped at 35.
+A page that search engines cannot list (blocked or `noindex`) has its search score capped at 35.
 
 ## Limits
 
