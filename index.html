@@ -78,7 +78,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1p
 
 <div class="tiles">
   <div class="tile"><b id="t-count">0</b><span>Sites saved</span></div>
-  <div class="tile"><b id="t-seo">–</b><span>Average SEO score</span></div>
+  <div class="tile"><b id="t-seo">–</b><span>Average Google score</span></div>
   <div class="tile"><b id="t-geo">–</b><span>Average AI-search score</span></div>
   <div class="tile"><b id="t-high">0</b><span>High-opportunity leads</span></div>
 </div>
@@ -90,7 +90,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1p
     <button class="ghost" id="clear">Clear all</button></div>
   </div>
   <table>
-    <thead><tr><th>Website</th><th>SEO</th><th>AI search</th><th>Overall</th><th>Opportunity</th><th>Top issues</th></tr></thead>
+    <thead><tr><th>Website</th><th>Google</th><th>AI search</th><th>Overall</th><th>Opportunity</th><th>Top issues</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p id="empty" class="muted">No audits yet. Paste websites above and run an audit.</p>
@@ -199,7 +199,7 @@ function detailRow(r) {
   if (r.regressions.length)
     td.append(el('p', {class: 'err small', style: 'margin:0 0 10px',
       textContent: 'Got worse since the last audit: ' + r.regressions.map(x => x.label).join(', ')}));
-  td.append(el('div', {class: 'grid'}, col('seo', 'Search basics (SEO)', r.seo), col('geo', 'AI search readiness', r.geo)));
+  td.append(el('div', {class: 'grid'}, col('seo', 'Google search basics', r.seo), col('geo', 'AI search readiness', r.geo)));
   if (r.checks.some(c => c.cat === 'info')) td.append(el('div', {style: 'margin-top:16px'}, col('info', 'For information (not scored)', null)));
   td.append(el('h2', {textContent: 'Pitch email', style: 'margin-top:16px'}));
   const text = pitch(r);
@@ -228,7 +228,7 @@ function render() {
     name.onclick = e => e.stopPropagation();
     const tr = el('tr', {class: 'site'},
       el('td', {}, name, el('div', {class: 'muted small', textContent: r.audited_at || ''})),
-      el('td', {data: 'SEO'}, el('span', {class: 'pill ' + tone(r.seo), textContent: r.seo})),
+      el('td', {data: 'Google'}, el('span', {class: 'pill ' + tone(r.seo), textContent: r.seo})),
       el('td', {data: 'AI'}, el('span', {class: 'pill ' + tone(r.geo), textContent: r.geo})),
       el('td', {class: 'num', data: 'Overall'}, String(r.overall), delta(r)),
       el('td', {}, el('span', {class: 'pill ' + oppTone(r.opportunity), textContent: (r.opportunity || '–') + ' opportunity'})),
@@ -298,7 +298,7 @@ function exportCsv() {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;      // stop spreadsheets treating the cell as a formula
     return '"' + s.replace(/"/g, '""') + '"';
   };
-  const head = ['Site', 'Status', 'Address', 'SEO', 'AI search', 'Overall', 'Opportunity', 'Fails', 'Warnings',
+  const head = ['Site', 'Status', 'Address', 'Google score', 'AI search', 'Overall', 'Opportunity', 'Fails', 'Warnings',
     'Issue 1', 'Issue 2', 'Issue 3', 'Checked at'];
   const lines = [head.map(q).join(',')];
   for (const r of [...results].sort((a, b) => a.overall - b.overall)) {

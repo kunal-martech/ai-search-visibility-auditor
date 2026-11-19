@@ -1373,7 +1373,7 @@ def _monitor_run(progress, notify, empty):
 
     with open(csv_path, "w", newline="", encoding="utf-8-sig") as f:
         w = _Guard(csv.writer(f))
-        w.writerow(["Site", "Status", "SEO", "AI search", "Overall", "Change vs last monitor run",
+        w.writerow(["Site", "Status", "Google score", "AI search", "Overall", "Change vs last monitor run",
                     "Opportunity", "Fails", "Warnings", "What got worse", "Top issues", "Address", "Checked at"])
         for r in bad:
             w.writerow([r.get("domain", r["input"]), "COULD NOT CHECK: " + str(r.get("error")),
