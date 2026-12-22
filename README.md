@@ -16,9 +16,11 @@
 
 Marketing agencies and freelancers who look after several websites and want to spot problems before clients do, or find new clients who need help.
 
-### Real result
+### Real results
 
-Running it every day on 16 client websites, it caught two sites whose firewall had started turning away Perplexity's crawler, a change nobody had noticed.
+- Running it every day on 16 client websites, it caught two sites whose firewall had started turning away Perplexity's crawler, a change nobody had noticed.
+- 26 scored checks per site; 54 automated tests.
+- How it was scoped, prioritised and reviewed: [product case study](https://github.com/kunal-martech/product-case-study).
 
 ![The full checklist for one website, with pass, warn and fail results and what to do](docs/checklist.png)
 
@@ -85,7 +87,7 @@ The tool can add Core Web Vitals measured from real Chrome users, through Google
 
 **AI search readiness (12 scored checks):** AI search crawlers in robots.txt, live reachability for AI search crawlers, user-fetch crawlers, snippet permissions, text present in the raw HTML (with JavaScript-rendering detection), structured data (JSON-LD, Microdata, RDFa), organization details, heading structure, question headings, lists and tables, author and date signals, official profile links.
 
-**Shown but not scored:** AI training crawler policy, llms.txt, FAQ markup, Core Web Vitals. Google states llms.txt is not used for Search, and it stopped showing FAQ rich results in 2026, so neither affects the score.
+**Shown but not scored:** AI training crawler policy, llms.txt, FAQ markup, Core Web Vitals. Google states llms.txt is not used for Search ([AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)), and FAQ rich results are no longer shown in Google Search ([announced May 2026](https://developers.google.com/search/updates#removing-faq-rich-result)), so neither affects the score.
 
 A page that search engines cannot list (blocked or `noindex`) has its search score capped at 35.
 
