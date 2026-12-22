@@ -36,7 +36,18 @@ DATA_FILE = os.path.join(DATA_DIR, "audits.json")
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 WATCHLIST = os.path.join(BASE, "watchlist.txt")
 REPORTS = os.environ.get("AUDITOR_REPORTS") or os.path.join(BASE, "reports")
-PORT = int(os.environ.get("PORT", "8765"))
+
+
+def _parse_port(value):
+    """Return the port number, or None when the text is not a number from 1 to 65535."""
+    try:
+        port = int(str(value).strip())
+    except ValueError:
+        return None
+    return port if 1 <= port <= 65535 else None
+
+
+PORT = _parse_port(os.environ.get("PORT", "8765"))   # None when invalid; main() reports it
 ALLOW_PRIVATE = os.environ.get("ALLOW_PRIVATE") == "1"   # tests only: allow local fixture servers
 
 BROWSER_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -180,7 +191,8 @@ class _SafeRedirect(request.HTTPRedirectHandler):
 
 
 def _opener(ctx, jar=None):
-    handlers = [request.HTTPSHandler(context=ctx), _SafeRedirect()]
+    # ProxyHandler({}) ignores HTTP(S)_PROXY, which would bypass the private-address check
+    handlers = [request.ProxyHandler({}), request.HTTPSHandler(context=ctx), _SafeRedirect()]
     if jar is not None:
         handlers.append(request.HTTPCookieProcessor(jar))
     return request.build_opener(*handlers)
@@ -762,7 +774,7 @@ def audit(raw_url, use_pagespeed=True):
     try:
         return _audit(raw_url, use_pagespeed)
     except Exception as e:                    # a bug must never take down a monitor run
-        text = str(raw_url or "").strip()
+        text = str(raw_url or "").strip()[:200]
         return {"input": raw_url, "ok": False, "version": VERSION, "key": text.lower(), "domain": text,
                 "audited_at": time.strftime("%Y-%m-%d %H:%M"),
                 "error": f"The audit stopped unexpectedly ({e.__class__.__name__}). Please report this site."}
@@ -774,8 +786,8 @@ def _audit(raw_url, use_pagespeed):
     try:
         url, key, label = normalise(raw_url)
     except AuditError as e:
-        result.update({"key": (raw_url or "").strip().lower(), "domain": (raw_url or "").strip(),
-                       "error": str(e)})
+        text = (raw_url or "").strip()[:200]
+        result.update({"key": text.lower(), "domain": text, "error": str(e)})
         return result
     result.update({"url": url, "key": key, "domain": label})
 
@@ -1498,6 +1510,9 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if "--monitor" in sys.argv:
         return run_monitor()
+    if PORT is None:
+        print("PORT must be a number between 1 and 65535")
+        return 1
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:

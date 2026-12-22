@@ -65,9 +65,9 @@ It also separates crawlers by what they do, following each vendor's own document
 
 Response time varies from run to run, so it is left out of the comparison and never triggers an alert on its own.
 
-Exit codes: 0 no alerts, 2 a site could not be checked, 3 something got worse, 1 empty watchlist.
+Exit codes: 0 no alerts, 1 empty watchlist, 2 a site could not be checked, 3 something got worse, 4 another monitor run is already in progress. Code 5 (the run stopped unexpectedly) is only returned by the `/api/monitor` request below.
 
-The same run is available to other tools on this computer: `POST http://127.0.0.1:8765/api/monitor` with the header `X-Auditor: 1` returns the summary as JSON (`code`, `checked`, `alerts`, `unreachable`, `worse`, `report`, `csv_path`). Only one run can happen at a time; a second request gets HTTP 409. The n8n workflow in `~/n8n-app/workflows/visibility-monitor.json` uses this to run daily and email alerts.
+The same run is available to other tools on this computer: `POST http://127.0.0.1:8765/api/monitor` with the header `X-Auditor: 1` returns the summary as JSON (`code`, `checked`, `alerts`, `unreachable`, `worse`, `report`, `csv_path`). Only one run can happen at a time; a second request gets HTTP 409.
 
 ## Real speed data from Google (optional, free)
 
@@ -109,7 +109,11 @@ The app listens on this computer only. It refuses requests from other websites, 
 |---|---|
 | `app.py` | Audit engine, local server and monitor |
 | `index.html` | Interface |
-| `tests/test_auditor.py` | 49 regression tests that run against local fixture sites |
+| `tests/test_auditor.py` | 54 regression tests that run against local fixture sites |
 | `install_schedule.sh` | Daily schedule for macOS |
 | `data/` | Saved results, score history, optional config (not committed) |
 | `reports/` | Monitor output (not committed) |
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -2,7 +2,9 @@
 
 Everything runs against local fixture servers; no real website is contacted.
 """
+import contextlib
 import gzip
+import io
 import json
 import os
 import subprocess
@@ -117,6 +119,12 @@ class Robots(unittest.TestCase):
                          ["GPTBot", "ClaudeBot"])
         self.assertEqual(blocked("User-agent: *\nDisallow: /\n", self.BOTS), self.BOTS)
         self.assertEqual(blocked("User-agent: *\nDisallow: /tmp\n\nUser-agent: *\nDisallow: /\n", self.BOTS), self.BOTS)
+
+    def test_crawl_delay_does_not_split_groups(self):
+        # Google's reference parser (robots.cc) only treats allow/disallow as group separators,
+        # so both agents share ONE group here; this documents that behaviour.
+        text = "User-agent: PerplexityBot\nCrawl-delay: 5\nUser-agent: OAI-SearchBot\nDisallow: /\n"
+        self.assertEqual(blocked(text, ["PerplexityBot", "OAI-SearchBot"]), ["PerplexityBot", "OAI-SearchBot"])
 
     def test_path_specific(self):
         g = app.parse_robots("User-agent: *\nDisallow: /blog/\nAllow: /blog/public\n")
@@ -496,6 +504,39 @@ class Safety(unittest.TestCase):
         finally:
             app.ALLOW_PRIVATE = True
 
+    def test_long_bad_input_is_truncated(self):
+        r = app.audit("ftp://" + "a" * 500, use_pagespeed=False)
+        self.assertFalse(r["ok"])
+        self.assertLessEqual(len(r["domain"]), 200)
+        self.assertLessEqual(len(r["key"]), 200)
+
+    def test_opener_ignores_proxy_environment(self):
+        old = os.environ.get("HTTP_PROXY")
+        os.environ["HTTP_PROXY"] = "http://127.0.0.1:9"
+        try:
+            has_proxy = lambda op: any(isinstance(h, app.request.ProxyHandler) for h in op.handlers)
+            self.assertTrue(has_proxy(app.request.build_opener()))     # control: the default opener honours it
+            self.assertFalse(has_proxy(app._opener(None)))
+        finally:
+            if old is None:
+                del os.environ["HTTP_PROXY"]
+            else:
+                os.environ["HTTP_PROXY"] = old
+
+    def test_port_parsing(self):
+        for good, want in (("8765", 8765), (" 80 ", 80), ("65535", 65535)):
+            self.assertEqual(app._parse_port(good), want)
+        for bad in ("abc", "", "0", "65536", "-1", "80.5"):
+            self.assertIsNone(app._parse_port(bad), bad)
+
+    def test_bad_port_exits_with_message(self):
+        env = {**os.environ, "PORT": "abc"}
+        p = subprocess.run([sys.executable, os.path.join(ROOT, "app.py")], env=env,
+                           capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("PORT must be a number between 1 and 65535", p.stdout)
+        self.assertNotIn("Traceback", p.stderr)
+
     def test_redirect_to_private_refused(self):
         host = serve({"/": (302, {"Location": "http://127.0.0.1:1/"}, "")})
         app.ALLOW_PRIVATE = False
@@ -590,7 +631,11 @@ class Storage(unittest.TestCase):
         app.store(self.row("two.com"))
         with open(app.DATA_FILE, "w") as f:
             f.write('[{"broken"')
-        rows = app.load()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rows = app.load()
+        self.assertIn("Saved audits were unreadable", err.getvalue())
+        self.assertIn("Restored the previous backup.", err.getvalue())
         self.assertEqual([r["key"] for r in rows], ["one.com"])        # restored from .bak
         self.assertTrue(any("damaged" in n for n in os.listdir(app.DATA_DIR)))
 
@@ -606,7 +651,10 @@ class Storage(unittest.TestCase):
         for junk in ("null", "{}", "12"):
             with open(app.DATA_FILE, "w") as f:
                 f.write(junk)
-            self.assertIsInstance(app.load(), list)
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertIsInstance(app.load(), list)
+            self.assertIn("Saved audits were unreadable", err.getvalue())
 
     def test_regressions_ignore_noisy_checks_and_monitor_baseline(self):
         app.store(self.row("s.com", 90), "monitor")
