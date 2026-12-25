@@ -1144,9 +1144,9 @@ def _audit(raw_url, use_pagespeed):
 
     seo, geo = score(checks, S), score(checks, G)
     hidden = crawl_status == "fail" or noindex
-    if hidden:                                # a page search engines cannot list is not "good SEO"
+    if hidden:                                # a page search engines cannot list is not "good for search"
         seo = min(seo, 35)
-        notes.append("Search engines cannot list this page, so the SEO score is capped.")
+        notes.append("Search engines cannot list this page, so the Google search score is capped.")
     overall = round((seo + geo) / 2)
     seo_stable = min(score(checks, S, NOISY), 35) if hidden else score(checks, S, NOISY)
     result["stable"] = round((seo_stable + score(checks, G, NOISY)) / 2)
@@ -1416,7 +1416,7 @@ def _monitor_run(progress, notify, empty):
         for r in dropped:
             pv = r["prev"]
             lines.append(f"  {r['domain']}: overall {pv['overall']} -> {r['overall']} "
-                         f"(SEO {pv['seo']} -> {r['seo']}, AI search {pv['geo']} -> {r['geo']})")
+                         f"(Google search {pv['seo']} -> {r['seo']}, AI search {pv['geo']} -> {r['geo']})")
             lines += [f"    - {x['label']}: {x['detail']}" for x in r["regressions"]]
         lines.append("")
     if not alerts:
