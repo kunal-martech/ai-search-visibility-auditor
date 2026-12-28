@@ -18,7 +18,7 @@ Marketing agencies and freelancers who look after several websites and want to s
 
 ### Real results
 
-- Running it every day on 16 client websites, it caught two sites whose firewall had started turning away Perplexity's crawler, a change nobody had noticed.
+- Re-running it on 16 client websites six days after a clean check, it caught two sites whose firewall had started turning away Perplexity's crawler, a change nobody had noticed. (The daily schedule is built but not switched on yet.)
 - 26 scored checks per site; 54 automated tests.
 - How it was scoped, prioritised and reviewed: [product case study](https://github.com/kunal-martech/product-case-study).
 
