@@ -10,7 +10,7 @@
 - **Every problem comes with a "what to do"**, written so a marketer can pass it straight to a developer.
 - **It finds hidden blocks.** A website's security settings can quietly stop ChatGPT or Perplexity from reading it, even when everything else looks fine. This tool checks by knocking on the door as each AI crawler.
 - **It ranks websites by how much help they need** and drafts a ready-to-send pitch email for each one.
-- **It watches your client websites every morning** and alerts you only when something breaks or gets worse.
+- **It is designed to check your client websites every morning** and alert you only when something breaks or gets worse (the schedule is not switched on yet).
 
 ### Who it's for
 
@@ -57,7 +57,7 @@ It also separates crawlers by what they do, following each vendor's own document
 | Stop the daily run | `./install_schedule.sh remove` |
 | Run the tests | `python3 -m unittest discover -s tests` |
 
-## Daily monitoring
+## Scheduled monitoring
 
 1. Copy `watchlist.example.txt` to `watchlist.txt` and list your sites, one per line.
 2. Each run re-checks every site and writes two files to `reports/`:
